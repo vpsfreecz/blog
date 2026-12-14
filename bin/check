@@ -18,6 +18,11 @@ from urllib.parse import urlparse, urlsplit
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
+THEME_HASH = hashlib.sha256((ROOT / 'assets/js/theme.js').read_bytes())
+THEME_SCRIPT = {
+    'src': f'/js/theme.{THEME_HASH.hexdigest()}.js',
+    'integrity': 'sha256-' + base64.b64encode(THEME_HASH.digest()).decode(),
+}
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--preview', action='store_true', help='also check the running loopback preview')
 vpn_checks = parser.add_mutually_exclusive_group()
@@ -90,7 +95,8 @@ class Page(HTMLParser):
 
 
 def check_search_script(page, piwik_id=None, discussion_source=None, counts=False, count_links=None):
-    if page.has('meta', **{'http-equiv': 'refresh'}):
+    redirect = page.has('meta', **{'http-equiv': 'refresh'})
+    if redirect:
         piwik_id = None  # Hugo's redirect documents do not use the base layout.
         assert not discussion_source and not counts
     scripts = [(tag, attrs) for tag, attrs in page.elements if tag == 'script']
@@ -110,10 +116,12 @@ def check_search_script(page, piwik_id=None, discussion_source=None, counts=Fals
         assert pixels[0].get('src') == pixel
         assert re.search(r'<noscript>\s*<p>\s*<img\b[^>]*src="' + re.escape(pixel) + r'"', page.text)
     scripts = [(tag, attrs) for tag, attrs in scripts if attrs.get('id') != 'piwik-tracking']
+    theme = [attrs for _, attrs in scripts if attrs.get('src') == THEME_SCRIPT['src']]
     search = [attrs for _, attrs in scripts if re.fullmatch(r'/js/search\.[0-9a-f]+\.js', attrs.get('src', ''))]
     replies = [attrs for _, attrs in scripts if re.fullmatch(r'/js/discourse-counts\.[0-9a-f]+\.js', attrs.get('src', ''))]
     inline = [attrs for _, attrs in scripts if not attrs.get('src')]
-    assert len(scripts) == len(search) + len(replies) + len(inline), 'unexpected script'
+    assert len(scripts) == len(theme) + len(search) + len(replies) + len(inline), 'unexpected script'
+    assert theme == ([] if redirect else [THEME_SCRIPT]), 'unexpected or missing theme script'
     assert len(search) == int(any(tag == 'section' and 'data-search-page' in attrs for tag, attrs in page.elements))
     for attrs in search:
         assert attrs.get('type') == 'module' and attrs.get('integrity', '').startswith('sha256-')
@@ -745,9 +753,12 @@ def check_discussions(work):
                 reject(search + embed, piwik_id=10)
                 count_script, = re.findall(r'<script defer src="/js/discourse-counts[^>]+></script>', listing.text)
                 reject(article + count_script, **expected)
-                empty_listing = Page(text=count_script)
+                theme_script, = re.findall(r'<script src="/js/theme\.[^>]+></script>', listing.text)
+                empty_listing = Page(text=theme_script + count_script)
                 check_search_script(empty_listing, counts=is_listing(empty_listing, 'page/2/index.html'))
                 listing_expected = {'piwik_id': 10, 'counts': True, 'count_links': count_links}
+                reject(listing.text.replace(theme_script, ''), **listing_expected)
+                reject(listing.text + theme_script, **listing_expected)
                 reject(listing.text.replace('data-discourse-count="' + source,
                                            'data-discourse-count="https://blog.vpsfree.org/wrong-source/'), **listing_expected)
                 reject(listing.text + '<script src="https://unexpected.invalid/script.js"></script>', **listing_expected)
@@ -1160,8 +1171,8 @@ if options.preview or options.vpn or options.real_vpn:
                 assert response.status == 200 and response.headers.get('Location') is None
                 text = response.read().decode()
             assert f'<link rel="canonical" href="{advertised.rstrip("/")}{path}">' in text, path
-            assert 'localhost:' not in text and not re.search(r'<script\b', text, re.I), path
-            assert not any('discourse.vpsfree.cz' in tag for tag in re.findall(r'<iframe\b[^>]*>', text, re.I)), path
+            assert 'localhost:' not in text, path
+            check_search_script(Page(text=text))
             assert 'noindex, nofollow' in text and 'id="discourse-comments"' not in text, path
             if path in pair.values():
                 assert advertised.rstrip('/') + pair['cs'] in text

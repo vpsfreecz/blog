@@ -19,6 +19,8 @@
   {{ end }}
   {{ range .AllTranslations }}<link rel="alternate" hreflang="{{ .Language.Locale }}" href="{{ .Permalink }}">{{ end }}
   <link rel="alternate" type="application/rss+xml" title="RSS" href="{{ .Site.Home.Permalink }}feed/">
+  {{ $theme := resources.Get "js/theme.js" | fingerprint }}
+  <script src="{{ $theme.RelPermalink }}" integrity="{{ $theme.Data.Integrity }}"></script>
   {{ $css := resources.Get "css/site.css" | resources.ExecuteAsTemplate "css/site.css" . | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
   {{ if or (ne hugo.Environment "production") (eq (partial "article-state.html" .) "unlisted") }}<meta name="robots" content="noindex, nofollow">{{ end }}
@@ -37,9 +39,12 @@
       {{ $english := eq .Site.Language.Lang "en" }}
       <section class="widget join"><a href="{{ if $english }}https://vpsfree.org/registration/{{ else }}https://vpsfree.cz/registrace/{{ end }}"><img src="/theme/branding/{{ if $english }}join-us.svg{{ else }}pridej-se.png{{ end }}" width="150" height="147" alt="{{ i18n "join" }}"></a></section>
       <nav class="widget site-navigation" aria-label="{{ i18n "navigation" }}">
-        <a href="{{ .Site.Home.RelPermalink }}">{{ i18n "home" }}</a> · <a href="{{ .Site.Home.Permalink }}feed/">RSS</a>
-        {{ if .Translations }} · <div class="languages">{{ range .Translations }}<a href="{{ .Permalink }}" lang="{{ .Language.Locale }}" hreflang="{{ .Language.Locale }}">{{ .Language.Label }}</a>{{ end }}</div>
-        {{ else if .IsPage }}<p>{{ i18n "missingTranslation" }}</p>{{ end }}
+        <div class="navigation-links">
+          <a href="{{ .Site.Home.RelPermalink }}">{{ i18n "home" }}</a> · <a href="{{ .Site.Home.Permalink }}feed/">RSS</a>
+          {{ if .Translations }} · <span class="languages">{{ range .Translations }}<a href="{{ .Permalink }}" lang="{{ .Language.Locale }}" hreflang="{{ .Language.Locale }}">{{ .Language.Label }}</a>{{ end }}</span>
+          {{ else if .IsPage }}<p>{{ i18n "missingTranslation" }}</p>{{ end }}
+        </div>
+        {{ partial "theme-picker.html" . }}
       </nav>
       {{ with .Site.GetPage "/search" }}<form class="widget search" action="{{ .RelPermalink }}" method="get" role="search"><label class="sr-only" for="site-search">{{ i18n "searchArticles" }}</label><input id="site-search" name="q" type="search" placeholder="{{ i18n "searchArticles" }}"><button type="submit">{{ i18n "search" }}</button></form>{{ end }}
       {{ partial "sidebar.html" . }}

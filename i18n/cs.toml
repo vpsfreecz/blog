@@ -13,6 +13,18 @@ other = "Články"
 [languages]
 other = "Jazyky"
 
+[theme]
+other = "Vzhled"
+
+[themeSystem]
+other = "Podle systému"
+
+[themeLight]
+other = "Světlý vzhled"
+
+[themeDark]
+other = "Tmavý vzhled"
+
 [missingTranslation]
 other = "Překlad zatím není k dispozici."
 

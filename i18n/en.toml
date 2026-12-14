@@ -13,6 +13,18 @@ other = "Articles"
 [languages]
 other = "Languages"
 
+[theme]
+other = "Theme"
+
+[themeSystem]
+other = "System"
+
+[themeLight]
+other = "Light theme"
+
+[themeDark]
+other = "Dark theme"
+
 [missingTranslation]
 other = "A translation is not available yet."
 
