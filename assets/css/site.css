@@ -280,6 +280,8 @@ p {
   margin-right:5px
 }
 .content-area {
+  display:flex;
+  flex-direction:column;
   min-width:0;
   background:var(--canvas)
 }
@@ -441,6 +443,7 @@ blockquote {
   pointer-events:none
 }
 .site-footer {
+  margin-top:auto;
   padding:20px 90px;
   background:var(--footer);
   font-size:12px;
@@ -509,8 +512,12 @@ blockquote {
 }
 @media(max-width:1199px) {
   #page {
-    display:block;
+    display:flex;
+    flex-direction:column;
     max-width:100%
+  }
+  .content-area {
+    flex:1 0 auto
   }
   #secondary {
     position:relative
